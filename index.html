@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор изображений</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0f0f0f 100%);
+            background-attachment: fixed;
+            color: #e4e6eb;
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(40, 40, 40, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(30, 30, 30, 0.3) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .main-wrapper {
+            display: flex;
+            max-width: 1280px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+        }
+
+        /* Левая панель */
+        .sidebar {
+            width: 275px;
+            padding: 20px;
+            background: rgba(20, 20, 20, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 0 24px 24px 0;
+            margin: 16px 0 16px 16px;
+            height: calc(100vh - 32px);
+            position: sticky;
+            top: 0;
+        }
+
+        .logo {
+            padding: 12px;
+            margin-bottom: 20px;
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #a0a0a0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 18px;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateX(4px);
+        }
+
+        .nav-item.active {
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        /* Центральная часть */
+        .container {
+            flex: 1;
+            max-width: 800px;
+            margin: 16px 8px;
+        }
+
+        .header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 24px;
+            font-weight: 700;
+            position: sticky;
+            top: 16px;
+            background: rgba(20, 20, 20, 0.9);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            z-index: 100;
+            border-radius: 20px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .generator-card {
+            background: rgba(30, 30, 30, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 24px;
+            margin-bottom: 16px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #a0a0a0;
+            font-weight: 500;
+        }
+
+        #prompt {
+            width: 100%;
+            padding: 16px;
+            background: rgba(40, 40, 40, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            color: #e4e6eb;
+            font-size: 16px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 100px;
+            transition: all 0.3s ease;
+        }
+
+        #prompt:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.2);
+            background: rgba(40, 40, 40, 0.8);
+        }
+
+        #prompt::placeholder {
+            color: #71767b;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        #generateBtn {
+            flex: 1;
+            padding: 16px 32px;
+            background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            font-size: 17px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        #generateBtn:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(135deg, #3a3a3a 0%, #2a2a2a 100%);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        #generateBtn:active {
+            transform: translateY(0);
+        }
+
+        #generateBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .clear-btn {
+            padding: 16px 24px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #e4e6eb;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .clear-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        #imageContainer {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .image-card {
+            background: rgba(30, 30, 30, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .image-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .image-card img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .image-info {
+            padding: 16px;
+        }
+
+        .image-prompt {
+            font-size: 14px;
+            color: #a0a0a0;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .image-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            color: #a0a0a0;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #71767b;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #71767b;
+        }
+
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            margin-bottom: 8px;
+            color: #a0a0a0;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        /* Правая панель */
+        .sidebar-right {
+            width: 275px;
+            padding: 20px;
+            background: rgba(20, 20, 20, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 24px 0 0 24px;
+            margin: 16px 16px 16px 0;
+            height: calc(100vh - 32px);
+            position: sticky;
+            top: 0;
+        }
+
+        .tips-widget {
+            background: rgba(30, 30, 30, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 16px;
+        }
+
+        .widget-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .tip-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            font-size: 13px;
+            color: #a0a0a0;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 1024px) {
+            .sidebar-right {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 68px;
+            }
+            .nav-item span {
+                display: none;
+            }
+            .logo {
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <!-- Левая панель -->
+        <aside class="sidebar">
+            <div class="logo">AI Studio</div>
+            <div class="nav-item active">
+                🎨 <span>Генератор</span>
+            </div>
+            <div class="nav-item">
+                🖼️ <span>Галерея</span>
+            </div>
+            <div class="nav-item">
+                ⚙️ <span>Настройки</span>
+            </div>
+            <div class="nav-item">
+                ℹ️ <span>О проекте</span>
+            </div>
+        </aside>
+
+        <!-- Центральная часть -->
+        <main class="container">
+            <header class="header">Генератор изображений</header>
+
+            <div class="generator-card">
+                <div class="input-group">
+                    <label class="input-label" for="prompt">Опишите, что вы хотите создать</label>
+                    <textarea 
+                        id="prompt" 
+                        placeholder="Например: красивый пейзаж с горами на закате, детальная проработка, 4k качество..."
+                    ></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button id="generateBtn">✨ Сгенерировать</button>
+                    <button class="clear-btn" id="clearBtn">🗑️ Очистить</button>
+                </div>
+            </div>
+
+            <div id="imageContainer">
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+                    </svg>
+                    <h3>Пока нет изображений</h3>
+                    <p>Введите промпт выше и нажмите "Сгенерировать"</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Правая панель -->
+        <aside class="sidebar-right">
+            <div class="tips-widget">
+                <div class="widget-title">💡 Советы</div>
+                <div class="tip-item">
+                    Будьте конкретны в описании: указывайте детали, стиль, освещение
+                </div>
+                <div class="tip-item">
+                    Используйте ключевые слова: "4k", "детально", "профессиональное фото"
+                </div>
+                <div class="tip-item">
+                    Экспериментируйте с художественными стилями: импрессионизм, киберпанк, реализм
+                </div>
+                <div class="tip-item">
+                    Добавляйте информацию об освещении: "золотой час", "неоновое освещение"
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const prompt = document.getElementById('prompt');
+        const generateBtn = document.getElementById('generateBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const imageContainer = document.getElementById('imageContainer');
+
+        let generatedImages = [];
+
+        generateBtn.addEventListener('click', async () => {
+            const promptText = prompt.value.trim();
+            
+            if (!promptText) {
+                alert('Пожалуйста, введите промпт');
+                return;
+            }
+
+            generateBtn.disabled = true;
+            generateBtn.textContent = '⏳ Генерация...';
+
+            // Показываем загрузку
+            imageContainer.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Создаём ваше изображение...</p>
+                </div>
+            `;
+
+            try {
+                // Здесь должен быть ваш API запрос
+                // Пример:
+                // const response = await fetch('YOUR_API_ENDPOINT', {
+                //     method: 'POST',
+                //     headers: { 'Content-Type': 'application/json' },
+                //     body: JSON.stringify({ prompt: promptText })
+                // });
+                // const data = await response.json();
+
+                // Симуляция задержки API (удалите это и раскомментируйте код выше)
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                // Временная заглушка - замените на реальный URL из API
+                const imageUrl = `https://picsum.photos/512/512?random=${Date.now()}`;
+
+                addImageToGallery(imageUrl, promptText);
+            } catch (error) {
+                console.error('Ошибка генерации:', error);
+                imageContainer.innerHTML = `
+                    <div class="empty-state">
+                        <h3>❌ Ошибка</h3>
+                        <p>Не удалось сгенерировать изображение. Попробуйте снова.</p>
+                    </div>
+                `;
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.textContent = '✨ Сгенерировать';
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            prompt.value = '';
+            generatedImages = [];
+            imageContainer.innerHTML = `
+                <div class="empty-state">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+                    </svg>
+                    <h3>Пока нет изображений</h3>
+                    <p>Введите промпт выше и нажмите "Сгенерировать"</p>
+                </div>
+            `;
+        });
+
+        function addImageToGallery(imageUrl, promptText) {
+            generatedImages.unshift({ url: imageUrl, prompt: promptText, id: Date.now() });
+            renderGallery();
+        }
+
+        function renderGallery() {
+            if (generatedImages.length === 0) {
+                imageContainer.innerHTML = `
+                    <div class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/>
+                        </svg>
+                        <h3>Пока нет изображений</h3>
+                        <p>Введите промпт выше и нажмите "Сгенерировать"</p>
+                    </div>
+                `;
+                return;
+            }
+
+            imageContainer.innerHTML = generatedImages.map(img => `
+                <div class="image-card">
+                    <img src="${img.url}" alt="Generated image">
+                    <div class="image-info">
+                        <div class="image-prompt">${img.prompt}</div>
+                        <div class="image-actions">
+                            <button class="action-btn" onclick="downloadImage('${img.url}', ${img.id})">
+                                📥 Скачать
+                            </button>
+                            <button class="action-btn" onclick="deleteImage(${img.id})">
+                                🗑️ Удалить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function downloadImage(url, id) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `generated-image-${id}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function deleteImage(id) {
+            generatedImages = generatedImages.filter(img => img.id !== id);
+            renderGallery();
+        }
+
+        // Поддержка Enter для отправки (с Shift+Enter для новой строки)
+        prompt.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                generateBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
